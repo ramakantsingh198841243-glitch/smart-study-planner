@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Study Planner</title>
+<style>
+body{
+  font-family:Arial, sans-serif;
+  background:#121212;
+  color:white;
+  text-align:center;
+  margin:0;
+}
+header{
+  padding:15px;
+  font-size:22px;
+  background:#1f1f1f;
+}
+.container{
+  width:95%;
+  max-width:600px;
+  margin:20px auto;
+}
+input, select{
+  padding:8px;
+  margin:5px;
+  border-radius:6px;
+  border:none;
+}
+button{
+  padding:8px 15px;
+  margin:5px;
+  border:none;
+  border-radius:6px;
+  background:#4CAF50;
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+}
+.task{
+  background:#1e1e1e;
+  padding:10px;
+  margin:8px 0;
+  border-radius:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.done{
+  text-decoration:line-through;
+  color:gray;
+}
+#timer{
+  font-size:22px;
+  margin:15px 0;
+}
+.dark-light{
+  background:#ff9800;
+}
+</style>
+</head>
+
+<body>
+
+<header>📚 Smart Study Planner</header>
+
+<div class="container">
+
+<h3>Add Study Task</h3>
+<input type="text" id="subject" placeholder="Subject">
+<input type="text" id="taskInput" placeholder="Task">
+<button onclick="addTask()">Add</button>
+
+<h3>Tasks</h3>
+<div id="taskList"></div>
+
+<h3>Progress</h3>
+<div id="progress"></div>
+
+<h3>Pomodoro Timer</h3>
+<div id="timer">25:00</div>
+<button onclick="startTimer()">Start</button>
+<button onclick="resetTimer()">Reset</button>
+
+<br><br>
+<button class="dark-light" onclick="toggleMode()">Dark/Light Mode</button>
+
+</div>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+let timerInterval;
+let time=1500; //25 min
+
+function saveTasks(){
+  localStorage.setItem("tasks",JSON.stringify(tasks));
+}
+
+function renderTasks(){
+  let list=document.getElementById("taskList");
+  list.innerHTML="";
+  let completed=0;
+
+  tasks.forEach((t,index)=>{
+    let div=document.createElement("div");
+    div.className="task";
+    if(t.done){div.classList.add("done"); completed++;}
+
+    div.innerHTML=`
+      <span>${t.subject}: ${t.task}</span>
+      <div>
+        <button onclick="toggleTask(${index})">✔</button>
+        <button onclick="deleteTask(${index})">❌</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  document.getElementById("progress").innerText=
+    completed+" / "+tasks.length+" tasks completed";
+}
+
+function addTask(){
+  let subject=document.getElementById("subject").value;
+  let task=document.getElementById("taskInput").value;
+  if(subject===""||task==="") return;
+
+  tasks.push({subject,task,done:false});
+  saveTasks();
+  renderTasks();
+  document.getElementById("subject").value="";
+  document.getElementById("taskInput").value="";
+}
+
+function toggleTask(index){
+  tasks[index].done=!tasks[index].done;
+  saveTasks();
+  renderTasks();
+}
+
+function deleteTask(index){
+  tasks.splice(index,1);
+  saveTasks();
+  renderTasks();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    if(time>0){
+      time--;
+      updateTimer();
+    }else{
+      alert("Pomodoro Complete! Take a 5 min break.");
+      clearInterval(timerInterval);
+    }
+  },1000);
+}
+
+function resetTimer(){
+  clearInterval(timerInterval);
+  time=1500;
+  updateTimer();
+}
+
+function updateTimer(){
+  let m=Math.floor(time/60);
+  let s=time%60;
+  document.getElementById("timer").innerText=
+    m+":"+(s<10?"0"+s:s);
+}
+
+function toggleMode(){
+  document.body.classList.toggle("light");
+  if(document.body.classList.contains("light")){
+    document.body.style.background="#f4f4f4";
+    document.body.style.color="black";
+  }else{
+    document.body.style.background="#121212";
+    document.body.style.color="white";
+  }
+}
+
+renderTasks();
+updateTimer();
+</script>
+
+</body>
+</html>
